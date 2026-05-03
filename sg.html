@@ -1,0 +1,2283 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>Block Blast - Веб версия</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        html,
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0d1b2a;
+            background: linear-gradient(135deg, #0f1626 0%, #1a2d4a 50%, #0d1b2a 100%);
+            min-height: 100vh;
+            height: 100%;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            position: fixed;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Главное меню */
+        .main-menu {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            max-width: 600px;
+            padding: 20px;
+            padding-top: 100px;
+            text-align: center;
+            position: relative;
+        }
+
+        .main-menu.hidden {
+            display: none;
+        }
+
+        .registration-screen {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1001;
+            padding: 20px;
+        }
+
+        .registration-card {
+            width: min(450px, 100%);
+            background: linear-gradient(180deg, rgba(10, 18, 35, 0.96), rgba(6, 12, 22, 0.98));
+            border: 1px solid rgba(70, 120, 210, 0.16);
+            border-radius: 24px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 24px 90px rgba(0, 0, 0, 0.55);
+        }
+
+        .registration-card h2 {
+            color: #8bd1ff;
+            margin-bottom: 18px;
+            font-size: clamp(24px, 6vw, 32px);
+        }
+
+        .registration-card p {
+            color: #cddcff;
+            margin-bottom: 18px;
+            font-size: clamp(14px, 4vw, 18px);
+        }
+
+        .registration-card input,
+        .registration-card select {
+            width: 100%;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+            border-radius: 14px;
+            border: 1px solid rgba(90, 145, 230, 0.16);
+            background: rgba(12, 18, 32, 0.85);
+            color: #eef4ff;
+            font-size: 16px;
+            outline: none;
+        }
+
+        .registration-card input::placeholder {
+            color: rgba(215, 225, 255, 0.5);
+        }
+
+        .registration-card select option {
+            background: rgba(12, 18, 32, 0.95);
+            color: #eef4ff;
+        }
+
+        .saved-users-panel {
+            text-align: left;
+            margin-top: 14px;
+            color: #d9e4ff;
+        }
+
+        .saved-users-panel p {
+            margin-bottom: 10px;
+            font-size: clamp(13px, 3.5vw, 16px);
+            color: #bcdfff;
+        }
+
+        .saved-users-list {
+            display: grid;
+            gap: 10px;
+            max-height: 200px;
+            overflow: auto;
+            padding-right: 6px;
+        }
+
+        .saved-user-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: rgba(16, 28, 49, 0.92);
+            border: 1px solid rgba(79, 138, 221, 0.16);
+        }
+
+        .saved-user-row span {
+            font-size: clamp(13px, 3.4vw, 16px);
+            color: #edf3ff;
+        }
+
+        .saved-user-row button {
+            background: linear-gradient(135deg, #2d8cff 0%, #1f6fd9 100%);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: clamp(12px, 3vw, 14px);
+        }
+
+        .menu-topbar {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            z-index: 2;
+        }
+
+        .user-name-box,
+        .coins-box {
+            padding: 16px 20px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, rgba(18, 31, 55, 0.96), rgba(8, 16, 32, 0.92));
+            border: 1px solid rgba(80, 145, 225, 0.16);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+            display: inline-flex;
+            align-items: center;
+            min-width: 140px;
+            justify-content: center;
+        }
+
+        .user-name-box span,
+        .coins-box span {
+            color: #f4f9ff;
+            font-size: clamp(16px, 4vw, 20px);
+            font-weight: 700;
+        }
+
+        .coins-box {
+            gap: 8px;
+        }
+
+        .coins-label {
+            color: #b8d7ff;
+            font-size: clamp(12px, 3vw, 14px);
+            font-weight: 500;
+            text-transform: lowercase;
+        }
+
+        .tournaments-section {
+            margin-top: 30px;
+            text-align: left;
+            width: 100%;
+        }
+
+        .tournaments-section h2 {
+            color: #a9f4ff;
+            margin-bottom: 16px;
+            font-size: clamp(24px, 6vw, 30px);
+        }
+
+        .tournament-list {
+            display: grid;
+            gap: 14px;
+        }
+
+        .tournament-card {
+            padding: 18px 16px;
+            border-radius: 18px;
+            background: rgba(12, 20, 35, 0.9);
+            border: 1px solid rgba(76, 142, 235, 0.18);
+            color: #f5f8ff;
+            box-shadow: 0 18px 36px rgba(0, 0, 0, 0.22);
+        }
+
+        .tournament-card h3 {
+            margin-bottom: 8px;
+            font-size: clamp(18px, 4.5vw, 22px);
+        }
+
+        .tournament-card p {
+            margin-bottom: 6px;
+            line-height: 1.5;
+        }
+
+        .tournament-meta {
+            color: #c1e7ff;
+            font-size: clamp(14px, 3.5vw, 16px);
+        }
+
+        .menu-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-top: -40px;
+        }
+
+        .tournament-screen {
+            width: 100%;
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 24px 20px 20px;
+            border-radius: 24px;
+            background: linear-gradient(180deg, rgba(7, 15, 28, 0.96), rgba(12, 22, 38, 0.98));
+            border: 1px solid rgba(83, 148, 255, 0.14);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+            color: #f7f9ff;
+        }
+
+        .tournament-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tournament-title-block {
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .tournament-title-block h2 {
+            font-size: clamp(24px, 6vw, 34px);
+            margin: 0 0 6px;
+            color: #fff;
+        }
+
+        .tournament-status {
+            font-size: clamp(14px, 3.5vw, 16px);
+            color: #b6e0ff;
+            line-height: 1.4;
+        }
+
+        .prizes-menu {
+            margin-bottom: 18px;
+            padding: 16px;
+            border-radius: 18px;
+            background: rgba(11, 19, 34, 0.92);
+            border: 1px solid rgba(81, 150, 255, 0.16);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            transform: translateY(-10px) scale(0.98);
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            pointer-events: none;
+        }
+
+        .prizes-menu.menu-open {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+
+        .prizes-menu h3 {
+            margin: 0 0 10px;
+            font-size: clamp(18px, 4.5vw, 22px);
+        }
+
+        .prizes-menu ul {
+            margin: 0;
+            padding-left: 20px;
+            color: #e8f7ff;
+        }
+
+        .prizes-menu li {
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+
+        .no-tournaments {
+            font-size: clamp(18px, 4vw, 22px);
+            text-align: center;
+            padding: 24px 0;
+            color: #ffd7d7;
+        }
+
+        .player-table-container {
+            width: 100%;
+            background: rgba(10, 18, 32, 0.94);
+            border: 1px solid rgba(72, 120, 225, 0.16);
+            border-radius: 18px;
+            overflow: hidden;
+        }
+
+        .player-table-header,
+        .player-row {
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr;
+            gap: 12px;
+            padding: 14px 18px;
+            align-items: center;
+        }
+
+        .player-table-header {
+            background: rgba(16, 28, 48, 0.96);
+            color: #c5e8ff;
+            font-weight: 700;
+            font-size: clamp(14px, 3.5vw, 16px);
+        }
+
+        .player-rows {
+            display: grid;
+        }
+
+        .player-row {
+            background: rgba(14, 23, 42, 0.95);
+            border-bottom: 1px solid rgba(75, 125, 215, 0.12);
+            color: #f4f8ff;
+            transition: background-color 0.25s ease, transform 0.2s ease;
+        }
+
+        .player-row:last-child {
+            border-bottom: none;
+        }
+
+        .player-row span {
+            font-size: clamp(14px, 3.5vw, 16px);
+        }
+
+        .player-row.place-gold {
+            background: rgba(255, 212, 80, 0.18);
+            color: #ffeb99;
+        }
+
+        .player-row.place-silver {
+            background: rgba(219, 226, 241, 0.18);
+            color: #eef4ff;
+        }
+
+        .player-row.place-bronze {
+            background: rgba(210, 150, 95, 0.18);
+            color: #ffe6c2;
+        }
+
+        .player-row.player-own {
+            outline: 2px solid #8cffc4;
+            box-shadow: 0 0 0 1px rgba(140, 255, 196, 0.3);
+            background: rgba(140, 255, 196, 0.08);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .menu-button.secondary {
+            background: linear-gradient(135deg, #2d8cff 0%, #1f6fd9 100%);
+        }
+
+        .menu-button.small {
+            padding: clamp(10px, 2.5vw, 14px) clamp(20px, 5vw, 24px);
+            font-size: clamp(12px, 3vw, 14px);
+        }
+
+        .game-title {
+            font-size: clamp(36px, 10vw, 64px);
+            font-weight: bold;
+            color: white;
+            margin-bottom: clamp(20px, 5vh, 40px);
+            text-shadow: 0 0 20px rgba(87, 165, 255, 0.5),
+                         0 0 40px rgba(87, 165, 255, 0.3);
+            animation: titleGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes titleGlow {
+            0%, 100% {
+                text-shadow: 0 0 20px rgba(87, 165, 255, 0.5),
+                             0 0 40px rgba(87, 165, 255, 0.3);
+            }
+            50% {
+                text-shadow: 0 0 30px rgba(87, 165, 255, 0.8),
+                             0 0 60px rgba(87, 165, 255, 0.5);
+            }
+        }
+
+        .menu-button {
+            background: linear-gradient(135deg, #1f4973 0%, #102a4a 100%);
+            color: white;
+            border: none;
+            padding: clamp(15px, 4vw, 20px) clamp(40px, 10vw, 60px);
+            border-radius: clamp(12px, 3vw, 16px);
+            font-size: clamp(18px, 5vw, 24px);
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 10px 25px rgba(14, 38, 72, 0.5);
+            margin: clamp(10px, 3vh, 15px) 0;
+            min-width: clamp(200px, 50vw, 300px);
+        }
+
+        .menu-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 14px 35px rgba(14, 38, 72, 0.65);
+        }
+
+        .menu-button:active {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 18px rgba(10, 28, 56, 0.48);
+        }
+
+        .high-score-display {
+            color: white;
+            font-size: clamp(18px, 4.5vw, 22px);
+            margin: auto 0;
+            padding: clamp(15px, 3vw, 20px);
+            background: linear-gradient(135deg, rgba(12, 20, 36, 0.96), rgba(24, 42, 68, 0.94));
+            border-radius: clamp(10px, 2vw, 15px);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(80, 130, 220, 0.18);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+            min-width: clamp(200px, 50vw, 300px);
+        }
+
+        .high-score-display .label {
+            display: block;
+            color: rgba(255, 255, 255, 0.9);
+            font-weight: 600;
+            margin-bottom: clamp(5px, 1vh, 8px);
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .high-score-display span {
+            color: #FFD700;
+            font-weight: bold;
+            font-size: clamp(28px, 7vw, 36px);
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5),
+                         0 2px 4px rgba(0, 0, 0, 0.5);
+            display: block;
+        }
+
+        .game-container {
+            max-width: 800px;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            padding: clamp(5px, 1.5vw, 10px);
+        }
+
+        .game-container.hidden {
+            display: none;
+        }
+
+        .top-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: clamp(5px, 1.5vh, 10px);
+            padding: clamp(6px, 1.5vw, 12px) clamp(8px, 2vw, 15px);
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: clamp(8px, 2vw, 12px);
+            flex-shrink: 0;
+        }
+
+        .score-display {
+            color: white;
+            font-size: clamp(12px, 3.5vw, 16px);
+            font-weight: bold;
+            line-height: 1.3;
+        }
+
+        .score-display div {
+            margin: 2px 0;
+        }
+
+        .restart-button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: clamp(6px, 1.5vw, 10px) clamp(10px, 2.5vw, 20px);
+            border-radius: clamp(6px, 1.5vw, 8px);
+            font-size: clamp(11px, 3vw, 14px);
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .restart-button:active {
+            background-color: #3d8b40;
+            transform: scale(0.95);
+        }
+
+        .back-button {
+            background-color: #f44336;
+            color: white;
+            border: none;
+            padding: clamp(6px, 1.5vw, 10px) clamp(10px, 2.5vw, 20px);
+            border-radius: clamp(6px, 1.5vw, 8px);
+            font-size: clamp(11px, 3vw, 14px);
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+            margin-left: clamp(5px, 1vw, 10px);
+        }
+
+        .back-button:active {
+            background-color: #da190b;
+            transform: scale(0.95);
+        }
+
+        .play-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: rgba(20, 20, 20, 0.5);
+            border-radius: clamp(8px, 2vw, 12px);
+            padding: clamp(4px, 1vw, 8px);
+            flex: 1;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .board-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: clamp(2px, 0.5vh, 4px);
+            line-height: 0;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .game-board {
+            background-color: rgb(20, 20, 20);
+            padding: clamp(3px, 0.8vw, 6px);
+            border-radius: clamp(6px, 1.5vw, 8px);
+            display: inline-block;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            line-height: 0;
+            position: relative;
+        }
+
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(9, var(--cell-size));
+            grid-template-rows: repeat(9, var(--cell-size));
+            gap: clamp(1px, 0.3vw, 2px);
+            line-height: 0;
+        }
+
+        .cell {
+            width: var(--cell-size);
+            height: var(--cell-size);
+            background-color: rgb(25, 25, 25);
+            border: 1px solid rgb(60, 60, 60);
+            border-radius: clamp(2px, 0.5vw, 3px);
+            transition: border-color 0.1s, box-shadow 0.1s;
+            line-height: 0;
+            position: relative;
+        }
+
+        .cell.filled {
+            border: 2px solid;
+        }
+
+        .cell.preview-valid {
+            background: linear-gradient(135deg, var(--preview-color) 0%, var(--preview-color-dark) 100%);
+            border: 2px solid var(--preview-border-color);
+            box-shadow: 0 0 clamp(10px, 2vw, 20px) var(--preview-glow-color);
+            opacity: 0.9;
+            animation: previewPulse 1s ease-in-out infinite;
+        }
+
+        @keyframes previewPulse {
+            0%, 100% { 
+                opacity: 0.85;
+                box-shadow: 0 0 clamp(8px, 1.5vw, 15px) var(--preview-glow-color);
+            }
+            50% { 
+                opacity: 1;
+                box-shadow: 0 0 clamp(15px, 3vw, 25px) var(--preview-glow-color), 
+                           0 0 clamp(20px, 4vw, 35px) var(--preview-glow-color);
+            }
+        }
+
+        .cell.preview-invalid {
+            background: linear-gradient(135deg, rgba(255, 80, 80, 0.5) 0%, rgba(200, 50, 50, 0.5) 100%);
+            border: 2px solid rgb(255, 80, 80);
+            box-shadow: 0 0 clamp(8px, 1.5vw, 15px) rgba(255, 50, 50, 0.7);
+            animation: invalidShake 0.4s ease-in-out;
+        }
+
+        @keyframes invalidShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-2px); }
+            75% { transform: translateX(2px); }
+        }
+
+        .cell.filled.conflict-border {
+            border-color: rgb(255, 50, 50) !important;
+            box-shadow: 0 0 clamp(8px, 1.5vw, 15px) rgba(255, 50, 50, 1);
+            animation: conflictPulse 0.5s ease-in-out infinite;
+        }
+
+        @keyframes conflictPulse {
+            0%, 100% { 
+                box-shadow: 0 0 clamp(6px, 1.2vw, 12px) rgba(255, 50, 50, 0.9);
+                border-width: 2px;
+            }
+            50% { 
+                box-shadow: 0 0 clamp(15px, 3vw, 25px) rgba(255, 50, 50, 1), 
+                           0 0 clamp(20px, 4vw, 35px) rgba(255, 50, 50, 0.5);
+                border-width: 3px;
+            }
+        }
+
+        .preview-overlay {
+            position: fixed;
+            pointer-events: none;
+            z-index: 999;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .preview-block-outside {
+            position: absolute;
+            border-radius: clamp(2px, 0.5vw, 3px);
+            pointer-events: none;
+        }
+
+        .preview-block-outside.valid {
+            background: linear-gradient(135deg, var(--block-color) 0%, var(--block-color-dark) 100%);
+            border: 2px solid var(--block-border-color);
+            box-shadow: 0 0 clamp(10px, 2vw, 20px) var(--block-glow-color);
+            opacity: 0.85;
+            animation: outsideBlockPulse 1s ease-in-out infinite;
+        }
+
+        @keyframes outsideBlockPulse {
+            0%, 100% { 
+                opacity: 0.75;
+                box-shadow: 0 0 clamp(8px, 1.5vw, 15px) var(--block-glow-color);
+                transform: scale(1);
+            }
+            50% { 
+                opacity: 0.95;
+                box-shadow: 0 0 clamp(15px, 3vw, 30px) var(--block-glow-color), 
+                           0 0 clamp(20px, 4vw, 40px) var(--block-glow-color);
+                transform: scale(1.05);
+            }
+        }
+
+        .preview-block-outside.invalid {
+            background: linear-gradient(135deg, rgba(255, 100, 100, 0.7) 0%, rgba(220, 60, 60, 0.7) 100%);
+            border: 2px solid rgb(255, 80, 80);
+            box-shadow: 0 0 clamp(10px, 2vw, 20px) rgba(255, 50, 50, 0.8);
+            opacity: 0.8;
+            animation: outsideBlockInvalid 0.6s ease-in-out infinite;
+        }
+
+        @keyframes outsideBlockInvalid {
+            0%, 100% { 
+                opacity: 0.7;
+                box-shadow: 0 0 clamp(8px, 1.5vw, 15px) rgba(255, 50, 50, 0.6);
+            }
+            50% { 
+                opacity: 0.9;
+                box-shadow: 0 0 clamp(15px, 3vw, 25px) rgba(255, 50, 50, 1);
+            }
+        }
+
+        .figures-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: clamp(4px, 1.5vw, 10px);
+            flex-wrap: nowrap;
+            flex-shrink: 0;
+            padding: clamp(2px, 0.5vh, 4px) 0 0 0;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            width: 100%;
+            max-height: 30vh;
+            touch-action: pan-y;
+        }
+
+        .figure-preview {
+            width: var(--preview-size);
+            height: var(--preview-size);
+            min-width: var(--preview-size);
+            background-color: transparent;
+            border-radius: clamp(6px, 1.5vw, 8px);
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+            margin: clamp(1px, 0.3vw, 2px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: none;
+        }
+
+        .figure-preview:active:not(.unavailable) {
+            transform: scale(1.05);
+        }
+
+        .figure-preview.unavailable {
+            opacity: 0.3;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .figure-preview.dragging-source {
+            opacity: 0.3;
+        }
+
+        .figure-blocks-container {
+            position: relative;
+            display: inline-block;
+            pointer-events: none;
+            transform: scale(1.5);
+        }
+
+        .figure-block {
+            width: var(--block-size);
+            height: var(--block-size);
+            border-radius: clamp(2px, 0.5vw, 3px);
+            position: absolute;
+            border: 1px solid;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            pointer-events: none;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            padding: clamp(10px, 3vw, 20px);
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            padding: clamp(20px, 5vw, 30px);
+            border-radius: clamp(12px, 3vw, 20px);
+            text-align: center;
+            color: white;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            animation: slideIn 0.3s ease-out;
+            max-width: 90%;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px) scale(0.8);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .modal-content h2 {
+            margin-bottom: clamp(10px, 3vw, 20px);
+            font-size: clamp(20px, 6vw, 28px);
+        }
+
+        .modal-content p {
+            margin: clamp(5px, 1.5vw, 10px) 0;
+            font-size: clamp(14px, 4vw, 18px);
+        }
+
+        .modal-content button {
+            margin-top: clamp(10px, 3vw, 20px);
+            padding: clamp(8px, 2vw, 12px) clamp(15px, 4vw, 30px);
+            font-size: clamp(12px, 3.5vw, 16px);
+        }
+
+        .dragging {
+            position: fixed;
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0.95;
+            transform: scale(1.15);
+            filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.5));
+            will-change: transform;
+            transition: none;
+        }
+
+        .dragging .figure-block {
+            animation: blockFloat 0.6s ease-in-out infinite;
+        }
+
+        @keyframes blockFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-2px); }
+        }
+
+        .cell, .figure-preview, .dragging {
+            will-change: transform, opacity;
+        }
+
+        @keyframes scorePopup {
+            0% { transform: scale(1); }
+            50% { 
+                transform: scale(1.1); 
+                background-color: rgba(100, 200, 100, 0.7);
+                border-radius: 12px;
+            }
+            100% { transform: scale(1); }
+        }
+
+        .score-popup {
+            animation: scorePopup 0.3s ease-out;
+        }
+
+        @keyframes clearLine {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.2; transform: scale(0.95); }
+        }
+
+        .clearing {
+            animation: clearLine 0.3s ease-in-out;
+        }
+
+        .touch-feedback {
+            animation: touchPulse 0.3s ease-out;
+        }
+
+        @keyframes touchPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .figures-container::-webkit-scrollbar {
+            height: 3px;
+            width: 3px;
+        }
+
+        .figures-container::-webkit-scrollbar-track {
+            background: rgba(18, 30, 52, 0.75);
+            border-radius: 10px;
+        }
+
+        .figures-container::-webkit-scrollbar-thumb {
+            background: rgba(90, 145, 215, 0.55);
+            border-radius: 10px;
+        }
+
+        /* Адаптивные размеры для разных экранов */
+        
+        /* Десктоп и большие планшеты (768px+) */
+        @media (min-width: 768px) {
+            :root {
+                --cell-size: 40px;
+                --preview-size: 110px;
+                --block-size: 18px;
+            }
+        }
+
+        /* Планшеты вертикально (481-767px) */
+        @media (max-width: 767px) and (min-width: 481px) {
+            :root {
+                --cell-size: min(6vw, 36px);
+                --preview-size: min(18vw, 100px);
+                --block-size: min(3vw, 16px);
+            }
+        }
+
+        /* Телефоны средние и большие (390-480px) */
+        @media (max-width: 480px) and (min-width: 390px) {
+            :root {
+                --cell-size: min(7vw, 32px);
+                --preview-size: min(20vw, 90px);
+                --block-size: min(3.2vw, 15px);
+            }
+        }
+
+        /* Телефоны средние (360-389px) */
+        @media (max-width: 389px) and (min-width: 360px) {
+            :root {
+                --cell-size: min(7.5vw, 29px);
+                --preview-size: min(22vw, 82px);
+                --block-size: min(3.5vw, 13px);
+            }
+        }
+
+        /* Маленькие телефоны (320-359px) */
+        @media (max-width: 359px) and (min-width: 320px) {
+            :root {
+                --cell-size: min(8vw, 26px);
+                --preview-size: min(24vw, 75px);
+                --block-size: min(3.8vw, 12px);
+            }
+        }
+
+        /* Очень маленькие телефоны (до 320px) */
+        @media (max-width: 319px) {
+            :root {
+                --cell-size: 24px;
+                --preview-size: 70px;
+                --block-size: 11px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="registration-screen" id="registrationScreen">
+        <div class="registration-card">
+            <h2>Регистрация игрока</h2>
+            <p>Выберите существующий профиль или создайте новый. Профиль автоматически сохранится на сервере в папке users/.</p>
+            <select id="savedUsersSelect" onchange="selectSavedUser(this.value)">
+                <option value="">Загрузка списка игроков...</option>
+            </select>
+            <input type="text" id="usernameInput" placeholder="Имя игрока" maxlength="16">
+            <button class="menu-button" onclick="registerPlayer()">Начать</button>
+            <button class="menu-button secondary" onclick="loadGuestPlayer()">Войти как гость</button>
+            <div class="saved-users-panel">
+                <p>Список доступных игроков на сервере:</p>
+                <div class="saved-users-list" id="savedUsersList">Загрузка...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Главное меню -->
+    <div class="main-menu" id="mainMenu">
+        <div class="menu-topbar">
+            <div class="user-name-box"><span id="playerName">Гость</span></div>
+            <div class="coins-box"><span id="playerCoins">0</span> <span class="coins-label">монет</span></div>
+        </div>
+        <div class="high-score-display">
+            <span class="label">Лучший результат:</span>
+            <span id="menuHighScore">0</span>
+        </div>
+        <div class="menu-actions">
+            <button class="menu-button" onclick="startGameFromMenu()">▶ Играть</button>
+            <button class="menu-button secondary" onclick="openTournamentScreen()">🏆 Турниры</button>
+        </div>
+    </div>
+
+    <div class="tournament-screen hidden" id="tournamentScreen">
+        <div class="tournament-header">
+            <button class="back-button small" onclick="closeTournamentScreen()">◀ Главное меню</button>
+            <div class="tournament-title-block">
+                <h2 id="tournamentTitle">Текущий турнир</h2>
+                <div class="tournament-status" id="tournamentDescription">Здесь появится описание текущего турнира.</div>
+            </div>
+            <button class="menu-button secondary small" onclick="togglePrizesMenu()">Призы</button>
+        </div>
+        <div class="prizes-menu hidden" id="prizesMenu">
+            <h3>Награды турнира</h3>
+            <ul>
+                <li>1 место — 500 монет + редкая обложка</li>
+                <li>2 место — 300 монет</li>
+                <li>3 место — 200 монет</li>
+                <li>Все участники — бонус за участие</li>
+            </ul>
+        </div>
+        <div class="no-tournaments hidden" id="noTournamentsMessage">Нет турниров.</div>
+        <div class="player-table-container" id="playerTableContainer">
+            <div class="player-table-header">
+                <span>Место</span>
+                <span>Ник</span>
+                <span>Очки</span>
+            </div>
+            <div class="player-rows" id="tournamentPlayersList"></div>
+        </div>
+    </div>
+
+    <!-- Игровой контейнер -->
+    <div class="game-container hidden" id="gameContainer">
+        <div class="top-panel">
+            <div class="score-display">
+                <div>Счет: <span id="score">0</span></div>
+                <div>Рекорд: <span id="highScore">0</span></div>
+            </div>
+            <div>
+                <button class="restart-button" onclick="startNewGame()">🔄 Новая игра</button>
+                <button class="back-button" onclick="backToMenu()">◀ Меню</button>
+            </div>
+        </div>
+
+        <div class="play-area">
+            <div class="board-container">
+                <div class="game-board">
+                    <div class="board-grid" id="gameBoard"></div>
+                </div>
+            </div>
+
+            <div class="figures-container" id="figuresContainer"></div>
+        </div>
+    </div>
+
+    <div class="preview-overlay" id="previewOverlay"></div>
+
+    <div class="modal" id="gameOverModal">
+        <div class="modal-content">
+            <h2>🎮 Игра окончена!</h2>
+            <p>Ваш счет: <span id="finalScore">0</span></p>
+            <p>Рекорд: <span id="finalHighScore">0</span></p>
+            <button class="restart-button" onclick="closeModalAndRestart()">Начать заново</button>
+            <button class="back-button" onclick="backToMenuFromModal()">Главное меню</button>
+        </div>
+    </div>
+
+    <script>
+        const GRID_SIZE = 9;
+        const COLORS = [
+            '#FF5757', '#57A5FF', '#57FF57', '#FFCE57',
+            '#FF57FF', '#57FFFF', '#FFA557', '#A557FF'
+        ];
+
+        const FIGURES = {
+            'single': [[0, 0]],
+            'line2_h': [[0, 0], [0, 1]],
+            'line2_v': [[0, 0], [1, 0]],
+            'line3_h': [[0, 0], [0, 1], [0, 2]],
+            'line3_v': [[0, 0], [1, 0], [2, 0]],
+            'line4_h': [[0, 0], [0, 1], [0, 2], [0, 3]],
+            'line4_v': [[0, 0], [1, 0], [2, 0], [3, 0]],
+            'line5_h': [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]],
+            'line5_v': [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]],
+            'square2x2': [[0, 0], [0, 1], [1, 0], [1, 1]],
+            'square3x3': [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]],
+            'L_shape': [[0, 0], [1, 0], [2, 0], [2, 1]],
+            'L_mirror': [[0, 0], [1, 0], [2, 0], [2, -1]],
+            'L_rotated': [[0, 0], [0, 1], [0, 2], [1, 0]],
+            'L_rotated_mirror': [[0, 0], [0, 1], [0, 2], [-1, 0]],
+            'T_shape': [[0, 0], [0, 1], [0, 2], [1, 1]],
+            'T_upside': [[0, 1], [1, 0], [1, 1], [1, 2]],
+            'T_left': [[0, 0], [1, 0], [2, 0], [1, -1]],
+            'T_right': [[0, 0], [1, 0], [2, 0], [1, 1]],
+            'corner_small': [[0, 0], [0, 1], [1, 0]],
+            'corner_big': [[0, 0], [0, 1], [0, 2], [1, 0], [2, 0]],
+            'Z_shape': [[0, 0], [0, 1], [1, 1], [1, 2]],
+            'Z_mirror': [[0, 1], [0, 2], [1, 0], [1, 1]]
+        };
+
+        let grid = [];
+        let currentFigures = [];
+        let score = 0;
+        let highScore = 0;
+        let gameCoinsEarned = 0;
+        let currentUser = null;
+        let draggedFigure = null;
+        let dragElement = null;
+        let dragSourcePreview = null;
+        let lastHoverPosition = { row: -1, col: -1 };
+        let animationFrameId = null;
+        let boardRect = null;
+
+        const SERVER_URL = window.location.origin;
+        const CURRENT_USER_KEY = 'blockBlastCurrentUser';
+
+        let TOURNAMENTS = [];
+        let TOURNAMENT_PLAYERS = [];
+
+        let currentTournament = null;
+
+        async function loadTournaments() {
+            try {
+                const response = await fetch('tournaments.json');
+                if (!response.ok) throw new Error('Failed to load tournaments');
+                const data = await response.json();
+                TOURNAMENTS = data.tournaments || [];
+            } catch (error) {
+                console.error('Error loading tournaments:', error);
+                TOURNAMENTS = [];
+            }
+        }
+
+        function init() {
+            // Telegram Web App initialization
+            if (window.Telegram && window.Telegram.WebApp) {
+                const tg = window.Telegram.WebApp;
+                tg.ready();
+                tg.expand(); // Expand to full height
+
+                const user = tg.initDataUnsafe?.user;
+                if (user) {
+                    currentUser = {
+                        username: user.username || user.first_name || `user_${user.id}`,
+                        telegramId: user.id,
+                        coins: 0,
+                        highScore: 0
+                    };
+                    loadUserByTelegramId(user.id);
+                } else {
+                    // Fallback for guests
+                    currentUser = null;
+                    showRegistrationScreen(true);
+                }
+
+                // Add close button for Telegram
+                addTelegramCloseButton();
+            } else {
+                // Fallback for web version
+                loadTournaments().then(() => {
+                    loadSavedPlayer();
+                    fetchSavedUsers();
+                    updateMenuHighScore();
+                    updateProfileDisplay();
+                });
+            }
+
+            document.addEventListener('dblclick', (e) => e.preventDefault());
+            document.addEventListener('contextmenu', (e) => e.preventDefault());
+        }
+
+        async function loadSavedPlayer() {
+            const savedName = localStorage.getItem(CURRENT_USER_KEY);
+            if (!savedName) {
+                showRegistrationScreen(true);
+                return;
+            }
+            const loaded = await loadUser(savedName);
+            if (!loaded) {
+                showRegistrationScreen(true);
+            } else {
+                showRegistrationScreen(false);
+            }
+        }
+
+        async function loadUserByTelegramId(telegramId) {
+            try {
+                const response = await fetch(`${SERVER_URL}/user-by-id?telegramId=${telegramId}`);
+                const data = await response.json();
+                if (data.success && data.user) {
+                    currentUser = data.user;
+                    updateProfileDisplay();
+                    updateMenuHighScore();
+                } else {
+                    // New user, save initial data
+                    await saveUserData();
+                }
+            } catch (error) {
+                console.warn('loadUserByTelegramId failed', error);
+                // Fallback
+                await saveUserData();
+            }
+        }
+
+        function addTelegramCloseButton() {
+            if (!window.Telegram || !window.Telegram.WebApp) return;
+
+            const tg = window.Telegram.WebApp;
+            // Add close button to main menu
+            const menu = document.getElementById('mainMenu');
+            if (menu) {
+                const closeBtn = document.createElement('button');
+                closeBtn.textContent = 'Закрыть';
+                closeBtn.className = 'menu-button secondary';
+                closeBtn.style.position = 'absolute';
+                closeBtn.style.top = '10px';
+                closeBtn.style.right = '10px';
+                closeBtn.onclick = () => tg.close();
+                menu.appendChild(closeBtn);
+            }
+        }
+
+        async function fetchSavedUsers() {
+            const listContainer = document.getElementById('savedUsersList');
+            const select = document.getElementById('savedUsersSelect');
+            if (listContainer) {
+                listContainer.textContent = 'Загрузка...';
+            }
+            if (select) {
+                select.innerHTML = '<option value="">Загрузка списка игроков...</option>';
+            }
+            try {
+                const response = await fetch(`${SERVER_URL}/users`);
+                const data = await response.json();
+                if (data.success) {
+                    renderSavedUsers(data.users);
+                    renderSavedUserSelect(data.users);
+                } else {
+                    if (listContainer) listContainer.textContent = 'Ошибка загрузки списка игроков.';
+                    if (select) select.innerHTML = '<option value="">Ошибка загрузки</option>';
+                }
+            } catch (error) {
+                if (listContainer) listContainer.textContent = 'Сервер недоступен.';
+                if (select) select.innerHTML = '<option value="">Сервер недоступен</option>';
+                console.warn('fetchSavedUsers failed', error);
+            }
+        }
+
+        function renderSavedUsers(userNames) {
+            const panel = document.getElementById('savedUsersList');
+            if (!panel) return;
+            panel.innerHTML = '';
+            if (!userNames || userNames.length === 0) {
+                panel.textContent = 'Пока нет сохранённых игроков.';
+                return;
+            }
+            userNames.sort((a, b) => a.localeCompare(b, 'ru'));
+            userNames.forEach(name => {
+                const row = document.createElement('div');
+                row.className = 'saved-user-row';
+                row.innerHTML = `
+                    <span>${encodeHTML(name)}</span>
+                    <button type="button" onclick="selectSavedUser('${encodeHTML(name)}')">Войти</button>
+                `;
+                panel.appendChild(row);
+            });
+        }
+
+        function renderSavedUserSelect(userNames) {
+            const select = document.getElementById('savedUsersSelect');
+            if (!select) return;
+            if (!userNames || userNames.length === 0) {
+                select.innerHTML = '<option value="">Пользователи отсутствуют</option>';
+                return;
+            }
+            select.innerHTML = '<option value="">Выберите игрока</option>' +
+                userNames.sort((a, b) => a.localeCompare(b, 'ru'))
+                    .map(name => `<option value="${encodeHTML(name)}">${encodeHTML(name)}</option>`)
+                    .join('');
+        }
+
+        function selectSavedUser(username) {
+            if (!username) return;
+            const input = document.getElementById('usernameInput');
+            if (input) {
+                input.value = username;
+            }
+            loadUser(username).then(success => {
+                if (success) {
+                    showRegistrationScreen(false);
+                } else {
+                    alert('Не удалось загрузить профиль. Попробуйте другой игрок или создайте новый.');
+                }
+            });
+        }
+
+        async function registerPlayer() {
+            const input = document.getElementById('usernameInput');
+            const username = input ? input.value.trim() : '';
+            if (!username) {
+                alert('Введите имя игрока, чтобы продолжить.');
+                if (input) input.focus();
+                return;
+            }
+
+            const payload = {
+                username,
+                highScore: currentUser && currentUser.username === username ? currentUser.highScore || 0 : 0,
+                coins: currentUser && currentUser.username === username ? currentUser.coins || 0 : 0,
+                createdAt: currentUser && currentUser.username === username ? currentUser.createdAt || new Date().toISOString() : new Date().toISOString()
+            };
+
+            const result = await postUser(payload);
+            if (!result) {
+                alert('Ошибка регистрации. Убедитесь, что сервер запущен и попробуйте снова.');
+                return;
+            }
+            currentUser = result.user;
+            highScore = currentUser.highScore || 0;
+            saveSelectedUsername(username);
+            updateProfileDisplay();
+            updateMenuHighScore();
+            showRegistrationScreen(false);
+            fetchSavedUsers();
+        }
+
+        async function loadUser(username) {
+            try {
+                const response = await fetch(`${SERVER_URL}/user?username=${encodeURIComponent(username)}`);
+                const data = await response.json();
+                if (data.success) {
+                    currentUser = data.user;
+                    highScore = currentUser.highScore || 0;
+                    updateProfileDisplay();
+                    updateMenuHighScore();
+                    saveSelectedUsername(username);
+                    return true;
+                }
+            } catch (error) {
+                console.warn('loadUser failed', error);
+            }
+            return false;
+        }
+
+        function saveSelectedUsername(username) {
+            localStorage.setItem(CURRENT_USER_KEY, username);
+        }
+
+        async function saveUserData() {
+            if (!currentUser || currentUser.username === 'Гость') return;
+            currentUser.highScore = highScore;
+            try {
+                const result = await postUser(currentUser);
+                if (!result) {
+                    console.warn('Не удалось сохранить профиль на сервере');
+                }
+            } catch (error) {
+                console.warn('saveUserData failed', error);
+            }
+            updateProfileDisplay();
+        }
+
+        async function postUser(user) {
+            try {
+                const response = await fetch(`${SERVER_URL}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(user)
+                });
+                if (!response.ok) return null;
+                const data = await response.json();
+                return data.success ? data : null;
+            } catch (error) {
+                console.warn('postUser failed', error);
+                return null;
+            }
+        }
+
+        function encodeHTML(value) {
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        async function loadGuestPlayer() {
+            currentUser = {
+                username: 'Гость',
+                highScore: highScore,
+                coins: 0
+            };
+            updateProfileDisplay();
+            showRegistrationScreen(false);
+        }
+
+        function updateProfileDisplay() {
+            const nameEl = document.getElementById('playerName');
+            const coinsEl = document.getElementById('playerCoins');
+            if (!currentUser) {
+                nameEl.textContent = 'Гость';
+                coinsEl.textContent = '0';
+                return;
+            }
+            nameEl.textContent = currentUser.username;
+            coinsEl.textContent = currentUser.coins != null ? currentUser.coins : 0;
+        }
+
+        function showRegistrationScreen(show) {
+            const screen = document.getElementById('registrationScreen');
+            const menu = document.getElementById('mainMenu');
+            if (screen) {
+                screen.style.display = show ? 'flex' : 'none';
+            }
+            if (menu) {
+                menu.style.filter = show ? 'blur(6px)' : 'none';
+            }
+        }
+
+        async function saveUserFile() {
+            if (!currentUser || currentUser.username === 'Гость') {
+                alert('Сначала зарегистрируйтесь, чтобы сохранить профиль.');
+                return;
+            }
+            const content = JSON.stringify(currentUser, null, 2);
+            if (window.showSaveFilePicker) {
+                try {
+                    const handle = await window.showSaveFilePicker({
+                        suggestedName: `${currentUser.username}.json`,
+                        types: [{ description: 'JSON файл', accept: { 'application/json': ['.json'] } }]
+                    });
+                    const writable = await handle.createWritable();
+                    await writable.write(content);
+                    await writable.close();
+                    alert('Профиль сохранен в файл. Выберите папку users для удобства.');
+                } catch (error) {
+                    console.warn('Сохранение файла отменено или не удалось', error);
+                }
+            } else {
+                const blob = new Blob([content], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `${currentUser.username}.json`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                alert('Профиль скачан как JSON-файл. Поместите файл в папку users.');
+            }
+        }
+
+
+        function openTournamentScreen() {
+            const mainMenu = document.getElementById('mainMenu');
+            const tournamentScreen = document.getElementById('tournamentScreen');
+            if (!mainMenu || !tournamentScreen) return;
+            mainMenu.classList.add('hidden');
+            tournamentScreen.classList.remove('hidden');
+            renderTournamentScreen();
+        }
+
+        function closeTournamentScreen() {
+            const mainMenu = document.getElementById('mainMenu');
+            const tournamentScreen = document.getElementById('tournamentScreen');
+            const prizesMenu = document.getElementById('prizesMenu');
+            if (!mainMenu || !tournamentScreen) return;
+            tournamentScreen.classList.add('hidden');
+            mainMenu.classList.remove('hidden');
+            if (prizesMenu) {
+                prizesMenu.classList.remove('menu-open');
+                prizesMenu.classList.add('hidden');
+            }
+        }
+
+        function togglePrizesMenu() {
+            const menu = document.getElementById('prizesMenu');
+            if (!menu || !currentTournament) return;
+
+            if (menu.classList.contains('hidden')) {
+                // Fill prizes menu
+                const ul = menu.querySelector('ul');
+                if (ul && currentTournament.prizes) {
+                    ul.innerHTML = `
+                        <li>1 место — ${currentTournament.prizes.first || 500} монет</li>
+                        <li>2 место — ${currentTournament.prizes.second || 300} монет</li>
+                        <li>3 место — ${currentTournament.prizes.third || 200} монет</li>
+                        <li>Все участники — ${currentTournament.prizes.participation || 50} монет</li>
+                    `;
+                }
+            }
+
+            menu.classList.toggle('hidden');
+            menu.classList.toggle('menu-open');
+        }
+
+        function renderTournamentScreen() {
+            const title = document.getElementById('tournamentTitle');
+            const description = document.getElementById('tournamentDescription');
+            const noTournaments = document.getElementById('noTournamentsMessage');
+            const playersList = document.getElementById('tournamentPlayersList');
+            const prizesMenu = document.getElementById('prizesMenu');
+
+            if (!title || !description || !noTournaments || !playersList) return;
+            if (prizesMenu) {
+                prizesMenu.classList.remove('menu-open');
+                prizesMenu.classList.add('hidden');
+            }
+
+            if (!TOURNAMENTS || TOURNAMENTS.length === 0) {
+                title.textContent = 'Турниры';
+                description.textContent = 'Пока нет доступных турниров.';
+                noTournaments.classList.remove('hidden');
+                playersList.innerHTML = '';
+                return;
+            }
+
+            currentTournament = TOURNAMENTS[0];
+            title.textContent = currentTournament.name;
+            description.textContent = currentTournament.description;
+            noTournaments.classList.add('hidden');
+            renderTournamentPlayers();
+        }
+
+        function buildTournamentPlayers() {
+            const tournament = TOURNAMENTS.find(t => t.id === currentTournament?.id);
+            if (!tournament) return [];
+
+            const players = [...(tournament.players || [])];
+            return players.sort((a, b) => b.points - a.points).map((player, index) => ({
+                ...player,
+                place: index + 1
+            }));
+        }
+
+        function renderTournamentPlayers() {
+            const playersList = document.getElementById('tournamentPlayersList');
+            if (!playersList) return;
+            const players = buildTournamentPlayers();
+            playersList.innerHTML = players.map(player => {
+                const isOwn = currentUser && player.username === currentUser.username;
+                const placeClass = player.place === 1 ? 'place-gold' : player.place === 2 ? 'place-silver' : player.place === 3 ? 'place-bronze' : '';
+                const ownClass = isOwn ? 'player-own' : '';
+                return `
+                    <div class="player-row ${placeClass} ${ownClass}">
+                        <span>${player.place}</span>
+                        <span>${encodeHTML(player.username)}</span>
+                        <span>${player.points}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function startGameFromMenu() {
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('gameContainer').classList.remove('hidden');
+            
+            if (grid.length === 0) {
+                createBoard();
+            }
+            
+            updateBoardRect();
+            updateScoreDisplay();
+            startNewGame();
+            
+            window.addEventListener('resize', updateBoardRect);
+            window.addEventListener('scroll', updateBoardRect);
+        }
+
+        function backToMenu() {
+            document.getElementById('gameContainer').classList.add('hidden');
+            document.getElementById('mainMenu').classList.remove('hidden');
+            updateMenuHighScore();
+        }
+
+        function backToMenuFromModal() {
+            document.getElementById('gameOverModal').style.display = 'none';
+            backToMenu();
+        }
+
+        function updateMenuHighScore() {
+            document.getElementById('menuHighScore').textContent = highScore;
+        }
+
+        function updateBoardRect() {
+            const board = document.getElementById('gameBoard');
+            if (board) {
+                boardRect = board.getBoundingClientRect();
+            }
+        }
+
+        function createBoard() {
+            const board = document.getElementById('gameBoard');
+            board.innerHTML = '';
+            grid = [];
+
+            for (let row = 0; row < GRID_SIZE; row++) {
+                grid[row] = [];
+                for (let col = 0; col < GRID_SIZE; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    
+                    board.appendChild(cell);
+                    grid[row][col] = { element: cell, filled: false, color: null };
+                }
+            }
+        }
+
+        function isTouchDevice() {
+            return (('ontouchstart' in window) ||
+                (navigator.maxTouchPoints > 0) ||
+                (navigator.msMaxTouchPoints > 0));
+        }
+
+        function startNewGame() {
+            clearBoard();
+            score = 0;
+            gameCoinsEarned = 0;
+            updateScoreDisplay();
+            generateNewFigures();
+        }
+
+        function clearBoard() {
+            for (let row = 0; row < GRID_SIZE; row++) {
+                for (let col = 0; col < GRID_SIZE; col++) {
+                    grid[row][col].filled = false;
+                    grid[row][col].color = null;
+                    grid[row][col].element.className = 'cell';
+                    grid[row][col].element.style.background = '';
+                    grid[row][col].element.style.borderColor = '';
+                    grid[row][col].element.style.removeProperty('--preview-color');
+                    grid[row][col].element.style.removeProperty('--preview-color-dark');
+                    grid[row][col].element.style.removeProperty('--preview-border-color');
+                    grid[row][col].element.style.removeProperty('--preview-glow-color');
+                }
+            }
+            clearOutsidePreview();
+        }
+
+        function generateNewFigures() {
+            currentFigures = [];
+            const container = document.getElementById('figuresContainer');
+            container.innerHTML = '';
+
+            for (let i = 0; i < 3; i++) {
+                const figure = createRandomFigure();
+                currentFigures.push(figure);
+                const preview = createFigurePreview(figure, i);
+                container.appendChild(preview);
+            }
+
+            setTimeout(() => {
+                checkGameOver();
+            }, 100);
+        }
+
+        function createRandomFigure() {
+            const shapes = Object.keys(FIGURES);
+            const shapeName = shapes[Math.floor(Math.random() * shapes.length)];
+            const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+            
+            return {
+                shapeName,
+                blocks: FIGURES[shapeName].map(([r, c]) => ({ row: r, col: c })),
+                color,
+                placed: false,
+                id: Date.now() + Math.random()
+            };
+        }
+
+        function createFigurePreview(figure, index) {
+            const preview = document.createElement('div');
+            preview.className = 'figure-preview';
+            preview.dataset.figureIndex = index;
+
+            drawFigureInPreview(preview, figure);
+
+            // Touch события
+            preview.addEventListener('touchstart', handleTouchStart, { passive: false });
+
+            // Mouse события для десктопа
+            preview.addEventListener('mousedown', handleMouseDown);
+
+            return preview;
+        }
+
+        function handleTouchStart(e) {
+            const preview = e.currentTarget;
+            const index = parseInt(preview.dataset.figureIndex);
+            const figure = currentFigures[index];
+            
+            if (figure && !figure.placed) {
+                e.preventDefault();
+                e.stopPropagation();
+                startDrag(e, figure, index, preview);
+            }
+        }
+
+        function handleMouseDown(e) {
+            const preview = e.currentTarget;
+            const index = parseInt(preview.dataset.figureIndex);
+            const figure = currentFigures[index];
+            
+            if (figure && !figure.placed) {
+                e.preventDefault();
+                e.stopPropagation();
+                startDrag(e, figure, index, preview);
+            }
+        }
+
+        function drawFigureInPreview(container, figure) {
+            container.innerHTML = '';
+            
+            if (figure.placed) {
+                container.classList.add('unavailable');
+                return;
+            }
+
+            const minRow = Math.min(...figure.blocks.map(b => b.row));
+            const maxRow = Math.max(...figure.blocks.map(b => b.row));
+            const minCol = Math.min(...figure.blocks.map(b => b.col));
+            const maxCol = Math.max(...figure.blocks.map(b => b.col));
+
+            // Получаем вычисленный размер блока
+            let blockSize = 15; // default
+            const testBlock = document.createElement('div');
+            testBlock.className = 'figure-block';
+            testBlock.style.display = 'none';
+            document.body.appendChild(testBlock);
+            const computed = getComputedStyle(testBlock);
+            blockSize = parseInt(computed.width) || 15;
+            document.body.removeChild(testBlock);
+
+            const figureWidth = (maxCol - minCol + 1) * blockSize;
+            const figureHeight = (maxRow - minRow + 1) * blockSize;
+
+            const blocksContainer = document.createElement('div');
+            blocksContainer.className = 'figure-blocks-container';
+            blocksContainer.style.width = figureWidth + 'px';
+            blocksContainer.style.height = figureHeight + 'px';
+
+            figure.blocks.forEach(block => {
+                const blockEl = document.createElement('div');
+                blockEl.className = 'figure-block';
+                blockEl.style.left = ((block.col - minCol) * blockSize) + 'px';
+                blockEl.style.top = ((block.row - minRow) * blockSize) + 'px';
+                blockEl.style.background = `linear-gradient(135deg, ${figure.color} 0%, ${shadeColor(figure.color, -20)} 100%)`;
+                blockEl.style.borderColor = shadeColor(figure.color, -30);
+                blocksContainer.appendChild(blockEl);
+            });
+
+            container.appendChild(blocksContainer);
+        }
+
+        function shadeColor(color, percent) {
+            const num = parseInt(color.replace("#",""), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = (num >> 16) + amt;
+            const G = (num >> 8 & 0x00FF) + amt;
+            const B = (num & 0x0000FF) + amt;
+            return "#" + (0x1000000 + (R<255?R<1?0:R:255)*0x10000 +
+                (G<255?G<1?0:G:255)*0x100 + (B<255?B<1?0:B:255))
+                .toString(16).slice(1);
+        }
+
+        function startDrag(e, figure, index, preview) {
+            if (figure.placed) return;
+
+            preview.classList.add('touch-feedback', 'dragging-source');
+            setTimeout(() => preview.classList.remove('touch-feedback'), 300);
+
+            if (navigator.vibrate) {
+                navigator.vibrate(50);
+            }
+
+            draggedFigure = { figure, index };
+            dragSourcePreview = preview;
+
+            updateBoardRect();
+
+            const rect = preview.getBoundingClientRect();
+            dragElement = preview.cloneNode(true);
+            dragElement.classList.remove('dragging-source');
+            dragElement.classList.add('dragging');
+            dragElement.style.width = rect.width + 'px';
+            dragElement.style.height = rect.height + 'px';
+            dragElement.style.pointerEvents = 'none';
+            document.body.appendChild(dragElement);
+
+            const touch = e.touches ? e.touches[0] : e;
+            
+            const moveHandler = (e) => {
+                if (!draggedFigure) return;
+                
+                e.preventDefault();
+                
+                if (animationFrameId) {
+                    cancelAnimationFrame(animationFrameId);
+                }
+                
+                animationFrameId = requestAnimationFrame(() => {
+                    const touch = e.touches ? e.touches[0] : e;
+                    const clientX = touch.clientX;
+                    const clientY = touch.clientY;
+                    
+                    if (dragElement) {
+                        dragElement.style.left = (clientX - rect.width / 2) + 'px';
+                        dragElement.style.top = (clientY - rect.height / 2) + 'px';
+                    }
+
+                    const element = document.elementFromPoint(clientX, clientY);
+                    if (element && element.classList.contains('cell')) {
+                        const row = parseInt(element.dataset.row);
+                        const col = parseInt(element.dataset.col);
+                        
+                        if (lastHoverPosition.row !== row || lastHoverPosition.col !== col) {
+                            lastHoverPosition = { row, col };
+                            handleCellHover(row, col);
+                        }
+                    } else if (lastHoverPosition.row !== -1) {
+                        lastHoverPosition = { row: -1, col: -1 };
+                        clearPreview();
+                        clearOutsidePreview();
+                    }
+                });
+            };
+
+            const upHandler = (e) => {
+                if (!draggedFigure) return;
+                
+                e.preventDefault();
+                
+                if (animationFrameId) {
+                    cancelAnimationFrame(animationFrameId);
+                }
+                
+                const touch = e.changedTouches ? e.changedTouches[0] : e;
+                const clientX = touch.clientX;
+                const clientY = touch.clientY;
+                
+                const element = document.elementFromPoint(clientX, clientY);
+                if (element && element.classList.contains('cell')) {
+                    const row = parseInt(element.dataset.row);
+                    const col = parseInt(element.dataset.col);
+                    handleCellClick(row, col);
+                }
+
+                document.removeEventListener('mousemove', moveHandler);
+                document.removeEventListener('mouseup', upHandler);
+                document.removeEventListener('touchmove', moveHandler);
+                document.removeEventListener('touchend', upHandler);
+
+                if (dragElement && dragElement.parentNode) {
+                    dragElement.remove();
+                    dragElement = null;
+                }
+                
+                if (dragSourcePreview) {
+                    dragSourcePreview.classList.remove('dragging-source');
+                    dragSourcePreview = null;
+                }
+                
+                clearPreview();
+                clearOutsidePreview();
+                draggedFigure = null;
+                lastHoverPosition = { row: -1, col: -1 };
+            };
+
+            document.addEventListener('mousemove', moveHandler);
+            document.addEventListener('mouseup', upHandler);
+            document.addEventListener('touchmove', moveHandler, { passive: false });
+            document.addEventListener('touchend', upHandler);
+
+            moveHandler(e);
+        }
+
+        function handleCellHover(row, col) {
+            if (!draggedFigure) return;
+            showEnhancedPreview(row, col, draggedFigure.figure);
+        }
+
+        function showEnhancedPreview(row, col, figure) {
+            clearPreview();
+            clearOutsidePreview();
+            
+            const canPlace = canPlaceFigure(figure, row, col);
+            const cellSize = parseInt(getComputedStyle(document.documentElement)
+                .getPropertyValue('--cell-size'));
+            const gapStyle = getComputedStyle(document.querySelector('.board-grid')).gap;
+            const gap = parseInt(gapStyle) || 2;
+            
+            const overlay = document.getElementById('previewOverlay');
+            
+            figure.blocks.forEach(block => {
+                const newRow = row + block.row;
+                const newCol = col + block.col;
+                
+                if (newRow >= 0 && newRow < GRID_SIZE && newCol >= 0 && newCol < GRID_SIZE) {
+                    const cell = grid[newRow][newCol].element;
+                    
+                    if (canPlace) {
+                        cell.classList.add('preview-valid');
+                        const lighterColor = lightenColor(figure.color, 15);
+                        const darkerColor = shadeColor(figure.color, -15);
+                        cell.style.setProperty('--preview-color', lighterColor);
+                        cell.style.setProperty('--preview-color-dark', darkerColor);
+                        cell.style.setProperty('--preview-border-color', figure.color);
+                        cell.style.setProperty('--preview-glow-color', figure.color + '80');
+                    } else {
+                        cell.classList.add('preview-invalid');
+                        
+                        if (grid[newRow][newCol].filled) {
+                            cell.classList.add('conflict-border');
+                        }
+                    }
+                } else {
+                    const outsideBlock = document.createElement('div');
+                    outsideBlock.className = 'preview-block-outside';
+                    outsideBlock.classList.add(canPlace ? 'valid' : 'invalid');
+                    
+                    const boardPadding = parseInt(getComputedStyle(document.querySelector('.game-board')).padding) || 6;
+                    const left = boardRect.left + boardPadding + newCol * (cellSize + gap);
+                    const top = boardRect.top + boardPadding + newRow * (cellSize + gap);
+                    
+                    outsideBlock.style.left = left + 'px';
+                    outsideBlock.style.top = top + 'px';
+                    outsideBlock.style.width = cellSize + 'px';
+                    outsideBlock.style.height = cellSize + 'px';
+                    
+                    if (canPlace) {
+                        const lighterColor = lightenColor(figure.color, 20);
+                        const darkerColor = shadeColor(figure.color, -10);
+                        outsideBlock.style.setProperty('--block-color', lighterColor);
+                        outsideBlock.style.setProperty('--block-color-dark', darkerColor);
+                        outsideBlock.style.setProperty('--block-border-color', figure.color);
+                        outsideBlock.style.setProperty('--block-glow-color', figure.color + '90');
+                    }
+                    
+                    overlay.appendChild(outsideBlock);
+                }
+            });
+        }
+
+        function clearOutsidePreview() {
+            const overlay = document.getElementById('previewOverlay');
+            overlay.innerHTML = '';
+        }
+
+        function lightenColor(color, percent) {
+            const num = parseInt(color.replace("#",""), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = Math.min(255, (num >> 16) + amt);
+            const G = Math.min(255, (num >> 8 & 0x00FF) + amt);
+            const B = Math.min(255, (num & 0x0000FF) + amt);
+            return "#" + (0x1000000 + R*0x10000 + G*0x100 + B).toString(16).slice(1);
+        }
+
+        function clearPreview() {
+            for (let row = 0; row < GRID_SIZE; row++) {
+                for (let col = 0; col < GRID_SIZE; col++) {
+                    const cell = grid[row][col].element;
+                    cell.classList.remove('preview-valid', 'preview-invalid', 'conflict-border');
+                    cell.style.removeProperty('--preview-color');
+                    cell.style.removeProperty('--preview-color-dark');
+                    cell.style.removeProperty('--preview-border-color');
+                    cell.style.removeProperty('--preview-glow-color');
+                }
+            }
+        }
+
+        function handleCellClick(row, col) {
+            if (!draggedFigure) return;
+            
+            if (tryPlaceFigure(draggedFigure.figure, row, col)) {
+                if (navigator.vibrate) {
+                    navigator.vibrate(100);
+                }
+
+                const preview = document.querySelector(`[data-figure-index="${draggedFigure.index}"]`);
+                if (preview) {
+                    preview.classList.add('unavailable');
+                    preview.style.cursor = 'not-allowed';
+                }
+
+                draggedFigure.figure.placed = true;
+
+                const clearedLines = checkAndClearLines();
+                if (clearedLines > 0) {
+                    addScore(clearedLines);
+                }
+
+                if (currentFigures.every(f => f.placed)) {
+                    setTimeout(generateNewFigures, 500);
+                } else {
+                    setTimeout(checkGameOver, 100);
+                }
+            } else {
+                if (navigator.vibrate) {
+                    navigator.vibrate([50, 30, 50]);
+                }
+            }
+
+            draggedFigure = null;
+            clearPreview();
+            clearOutsidePreview();
+        }
+
+        function canPlaceFigure(figure, row, col) {
+            if (!figure || figure.placed) return false;
+
+            for (let block of figure.blocks) {
+                const newRow = row + block.row;
+                const newCol = col + block.col;
+
+                if (newRow < 0 || newRow >= GRID_SIZE || 
+                    newCol < 0 || newCol >= GRID_SIZE ||
+                    grid[newRow][newCol].filled) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        function tryPlaceFigure(figure, row, col) {
+            if (!canPlaceFigure(figure, row, col)) return false;
+
+            figure.blocks.forEach(block => {
+                const newRow = row + block.row;
+                const newCol = col + block.col;
+                grid[newRow][newCol].filled = true;
+                grid[newRow][newCol].color = figure.color;
+                const cell = grid[newRow][newCol].element;
+                cell.classList.add('filled');
+                cell.style.background = `linear-gradient(135deg, ${figure.color} 0%, ${shadeColor(figure.color, -20)} 100%)`;
+                cell.style.borderColor = shadeColor(figure.color, -30);
+            });
+
+            return true;
+        }
+
+        function canPlaceAnyFigure() {
+            const availableFigures = currentFigures.filter(f => !f.placed);
+            
+            if (availableFigures.length === 0) {
+                return true;
+            }
+
+            for (let figure of availableFigures) {
+                for (let row = 0; row < GRID_SIZE; row++) {
+                    for (let col = 0; col < GRID_SIZE; col++) {
+                        if (canPlaceFigure(figure, row, col)) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        function checkGameOver() {
+            if (!canPlaceAnyFigure()) {
+                gameOver();
+            }
+        }
+
+        function checkAndClearLines() {
+            const linesToClear = new Set();
+
+            for (let row = 0; row < GRID_SIZE; row++) {
+                if (grid[row].every(cell => cell.filled)) {
+                    linesToClear.add(`row-${row}`);
+                }
+            }
+
+            for (let col = 0; col < GRID_SIZE; col++) {
+                let filled = true;
+                for (let row = 0; row < GRID_SIZE; row++) {
+                    if (!grid[row][col].filled) {
+                        filled = false;
+                        break;
+                    }
+                }
+                if (filled) {
+                    linesToClear.add(`col-${col}`);
+                }
+            }
+
+            if (linesToClear.size > 0) {
+                animateLineClear(linesToClear);
+            }
+
+            return linesToClear.size;
+        }
+
+        function animateLineClear(linesToClear) {
+            const cellsToClear = [];
+
+            linesToClear.forEach(line => {
+                const [type, index] = line.split('-');
+                const idx = parseInt(index);
+
+                if (type === 'row') {
+                    for (let col = 0; col < GRID_SIZE; col++) {
+                        cellsToClear.push(grid[idx][col]);
+                    }
+                } else {
+                    for (let row = 0; row < GRID_SIZE; row++) {
+                        cellsToClear.push(grid[row][idx]);
+                    }
+                }
+            });
+
+            if (navigator.vibrate) {
+                navigator.vibrate([100, 50, 100]);
+            }
+
+            cellsToClear.forEach(cell => {
+                cell.element.classList.add('clearing');
+            });
+
+            setTimeout(() => {
+                cellsToClear.forEach(cell => {
+                    cell.filled = false;
+                    cell.color = null;
+                    cell.element.className = 'cell';
+                    cell.element.style.background = '';
+                    cell.element.style.borderColor = '';
+                });
+            }, 300);
+        }
+
+        async function addScore(linesCleared) {
+            let points = linesCleared * 100;
+            if (linesCleared > 1) {
+                points += linesCleared * 50;
+            }
+            
+            score += points;
+            if (score > highScore) {
+                highScore = score;
+            }
+
+            if (currentUser && currentUser.username !== 'Гость') {
+                currentUser.coins = (currentUser.coins || 0) + 1;
+                gameCoinsEarned += 1;
+                currentUser.highScore = highScore;
+                saveUserData();
+            } else {
+                saveHighScore();
+            }
+            
+            updateScoreDisplay();
+            updateProfileDisplay();
+            
+            const scoreDisplay = document.querySelector('.score-display');
+            scoreDisplay.classList.add('score-popup');
+            setTimeout(() => scoreDisplay.classList.remove('score-popup'), 300);
+        }
+
+        function updateScoreDisplay() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('highScore').textContent = highScore;
+        }
+
+        function loadHighScore() {
+            const saved = localStorage.getItem('blockBlastHighScore');
+            return saved ? parseInt(saved) : 0;
+        }
+
+        function saveHighScore() {
+            if (currentUser && currentUser.username !== 'Гость') {
+                currentUser.highScore = highScore;
+                saveUserData();
+            } else {
+                localStorage.setItem('blockBlastHighScore', highScore.toString());
+            }
+        }
+
+        async function saveGameData() {
+            const gameData = {
+                player: currentUser ? currentUser.username : 'Гость',
+                score: score,
+                coinsEarned: gameCoinsEarned,
+                time: new Date().toISOString()
+            };
+
+            const fileName = `game_${Date.now()}.json`;
+            const filePath = `games/${fileName}`;
+
+            try {
+                const response = await fetch(`${SERVER_URL}/save-game`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filePath, data: gameData })
+                });
+                const result = await response.json();
+                if (!result.success) {
+                    console.error('Failed to save game data:', result.message);
+                }
+            } catch (error) {
+                console.error('Error saving game data:', error);
+            }
+
+            // Update tournament if active
+            if (currentTournament && currentUser && currentUser.username !== 'Гость') {
+                updateTournament(currentUser.username, score);
+            }
+        }
+
+        async function updateTournament(username, points) {
+            if (!currentTournament) return;
+
+            const tournament = TOURNAMENTS.find(t => t.id === currentTournament.id);
+            if (!tournament) return;
+
+            const existingPlayer = tournament.players.find(p => p.username === username);
+            if (existingPlayer) {
+                if (points > existingPlayer.points) {
+                    existingPlayer.points = points;
+                }
+            } else {
+                tournament.players.push({ username, points });
+            }
+
+            // Save updated tournaments
+            try {
+                const response = await fetch(`${SERVER_URL}/save-tournaments`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: { tournaments: TOURNAMENTS } })
+                });
+                const result = await response.json();
+                if (!result.success) {
+                    console.error('Failed to save tournaments:', result.message);
+                }
+            } catch (error) {
+                console.error('Error saving tournaments:', error);
+            }
+        }
+
+        function gameOver() {
+            if (navigator.vibrate) {
+                navigator.vibrate([200, 100, 200]);
+            }
+
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalHighScore').textContent = highScore;
+            document.getElementById('gameOverModal').style.display = 'flex';
+
+            // Save game data
+            saveGameData();
+        }
+
+        function closeModalAndRestart() {
+            document.getElementById('gameOverModal').style.display = 'none';
+            startNewGame();
+        }
+
+        window.addEventListener('load', init);
+
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', (event) => {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                event.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+
+        window.addEventListener('orientationchange', () => {
+            setTimeout(() => {
+                updateBoardRect();
+                const board = document.getElementById('gameBoard');
+                if (board) {
+                    board.style.opacity = '0';
+                    setTimeout(() => {
+                        board.style.opacity = '1';
+                    }, 100);
+                }
+            }, 100);
+        });
+    </script>
+</body>
+</html>

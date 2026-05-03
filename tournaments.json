@@ -1,0 +1,23 @@
+{
+  "tournaments": [
+    {
+      "id": 1,
+      "name": "Утренний вызов",
+      "description": "Очки за каждую линию и дополнительные монеты.",
+      "reward": "100 монет",
+      "status": "Открыт",
+      "prizes": {
+        "first": 500,
+        "second": 300,
+        "third": 200,
+        "participation": 50
+      },
+      "players": [
+        {
+          "username": "arva",
+          "points": 400
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "block-blast",
+  "version": "1.0.0",
+  "description": "Block Blast веб-версия с регистрацией и серверным сохранением профилей.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "author": "",
+  "license": "ISC"
+}
